@@ -52,10 +52,11 @@ class ImageController extends Controller
     }
 
     public function index() {
+        
         if(null !== session('orderType')) {
             return to_route('products.chooseOrder', ['category' => $this->categoryBasedOnTime()]);
         }
-
+       
         return Inertia::render('Welcome/Welcome', [
             'language' => session('language', 'english'),
             'images' => $this->popularProductImages(5),
