@@ -3,6 +3,12 @@ import laravel from "laravel-vite-plugin";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+    server: {
+        host: '0.0.0.0', // Listen on all network interfaces
+        hmr: {
+            host: 'localhost', // Force HMR to connect via localhost on your browser
+        },
+    },
     plugins: [
         laravel({
             input: "resources/js/app.jsx",

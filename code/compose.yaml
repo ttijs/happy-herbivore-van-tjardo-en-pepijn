@@ -1,40 +1,53 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_preview
+    restart: unless-stopped
     ports:
       - "8000:8000"
+    volumes:
+      - .:/var/www
+      - /var/www/vendor # Protects container vendor folder
+      - app_node_modules:/var/www/node_modules # Protects container node_modules
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=sqlite
+      - DB_DATABASE=/var/www/database/database.sqlite
+    networks:
+      - app-network
+    command: >
+      sh -c "touch database/database.sqlite &&
+             php artisan migrate --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
 
+  vite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: node-assets
+    container_name: laravel_vite
+    restart: unless-stopped
+    working_dir: /var/www
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/var/www
+      - app_node_modules:/var/www/node_modules # Shares the same isolated volume as 'app'
+    networks:
+      - app-network
+    # We use 'npm ci' to install exactly what's in your lockfile without changing it,
+    # and then add the specific binary required for the Linux environment.
+    command: >
+      sh -c "npm ci &&
+             npm install --no-save @rollup/rollup-linux-x64-musl &&
+             npm run dev -- --host 0.0.0.0"
 
-# The commented out section below is an example of how to define a PostgreSQL
-# database that your application can use. `depends_on` tells Docker Compose to
-# start the database before your application. The `db-data` volume persists the
-# database data between container restarts. The `db-password` secret is used
-# to set the database password. You must create `db/password.txt` and add
-# a password of your choosing to it before running `docker-compose up`.
-#     depends_on:
-#       db:
-#         condition: service_healthy
-#   db:
-#     image: postgres
-#     restart: always
-#     user: postgres
-#     secrets:
-#       - db-password
-#     volumes:
-#       - db-data:/var/lib/postgresql/data
-#     environment:
-#       - POSTGRES_DB=example
-#       - POSTGRES_PASSWORD_FILE=/run/secrets/db-password
-#     expose:
-#       - 5432
-#     healthcheck:
-#       test: [ "CMD", "pg_isready" ]
-#       interval: 10s
-#       timeout: 5s
-#       retries: 5
-# volumes:
-#   db-data:
-# secrets:
-#   db-password:
-#     file: db/password.txt
+networks:
+  app-network:
+    driver: bridge
 
+volumes:
+  app_node_modules:
