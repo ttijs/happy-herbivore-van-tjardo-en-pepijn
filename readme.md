@@ -41,6 +41,10 @@ DB_PASSWORD=<your-password>
 6. **Run migrations**  
    `php artisan migrate`
 
+<!-- TT toegevoegd:  -->
+6.1 **Run seeds**  
+   `php artisan db:seed`
+
 7. **Install JavaScript dependencies**  
    `npm install`
 
